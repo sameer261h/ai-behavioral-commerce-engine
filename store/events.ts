@@ -21,13 +21,23 @@ type EventListener = (event: AnyTrackingEvent) => void;
 type VoidListener  = () => void;
 
 // ── Singletons ────────────────────────────────────────────────────────────────
-// One set of listeners and one buffer per application lifetime.
-// Reset between tests by calling clearBuffer().
+// Backed by globalThis so the SAME Set is used regardless of how many times
+// this module is evaluated. Next.js App Router splits the client bundle into
+// per-route chunks; without globalThis, store/events.ts can land in two chunks
+// that both get loaded, creating separate listeners Sets. subscribe() would add
+// to one Set while emit() iterates another — subscriber never fires.
 
-const listeners      = new Set<EventListener>();
-const clearListeners = new Set<VoidListener>();
+type GlobalStore = {
+  __maisonListeners?:      Set<EventListener>;
+  __maisonClearListeners?: Set<VoidListener>;
+  __maisonBuffer?:         AnyTrackingEvent[];
+};
 
-const buffer: AnyTrackingEvent[] = [];
+const g = globalThis as typeof globalThis & GlobalStore;
+
+const listeners      = (g.__maisonListeners      ??= new Set<EventListener>());
+const clearListeners = (g.__maisonClearListeners ??= new Set<VoidListener>());
+const buffer         = (g.__maisonBuffer         ??= [] as AnyTrackingEvent[]);
 
 /** Maximum number of events kept in the in-memory buffer. */
 const MAX_BUFFER = 100;

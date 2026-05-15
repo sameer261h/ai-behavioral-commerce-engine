@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { ShoppingBag, Star, Check } from "lucide-react";
 import { useTracking } from "@/hooks/use-tracking";
+import * as gtag from "@/lib/analytics/gtag";
 import type { Product } from "@/types";
 
 interface Props {
@@ -13,7 +14,7 @@ export function ProductDetail({ product }: Props) {
   const { track } = useTracking();
   const [added, setAdded] = useState(false);
 
-  // Fire PRODUCT_VIEW once on mount (deep-view signal for intent engine)
+  // Fire PRODUCT_VIEW once on mount (intent engine + GA4 view_item)
   useEffect(() => {
     track("PRODUCT_VIEW", {
       productId:   product.id,
@@ -21,6 +22,7 @@ export function ProductDetail({ product }: Props) {
       category:    product.category,
       price:       product.price,
     });
+    gtag.productView(product.id, product.name, product.category, product.price);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -32,6 +34,7 @@ export function ProductDetail({ product }: Props) {
       price:       product.price,
       quantity:    1,
     });
+    gtag.addToCart(product.id, product.name, product.category, product.price);
     setAdded(true);
     setTimeout(() => setAdded(false), 2_500);
   }
